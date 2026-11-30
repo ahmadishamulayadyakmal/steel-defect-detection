@@ -34,6 +34,15 @@ classes 1 and 4, and never predicts class 2 — only 247 class-2 rows exist in
 the training data. It also fires false positives on 746 of 1,962 clean
 (image, class) rows (38%).
 
+## Figures
+
+Standalone publication-style figures (SVG) for the results above, with
+journal-style captions, are in [`docs/figures.md`](docs/figures.md) —
+class distribution, defect sizes, training curve, per-class test Dice, and
+sample predictions including the class-2 failure case.
+
+![Mean Dice per class on the held-out test split](figures/fig04_test_dice_per_class.svg)
+
 ## How to reproduce
 
 1. Accept the Severstal competition rules on Kaggle, then download the data
