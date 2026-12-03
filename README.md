@@ -10,36 +10,84 @@ downloaded from Kaggle by the notebooks; it is not committed to this repo.
 
 ## Results (held-out test split, 10% of images, never used for training or selection)
 
-| Model | Mean Dice | Notes |
+Headline metric everywhere below: **unweighted mean Dice across the four
+classes**, each class mean taken over the test rows where that class is
+present in the ground truth. All runs below use the identical test split
+(seed 42: 5,332 train / 666 val / 668 test images), so the numbers are
+directly comparable.
+
+| Model | Mean Dice (test) | Notes |
 | --- | --- | --- |
 | No-defect floor | 0.000 | Predicting empty masks |
-| Small U-Net (3 epochs, 1,000 images) | 0.316 | Notebook 02 (val split; only class 3 learned — Dice 0.391, classes 1/2/4 ≈ 0) |
-| Compact U-Net (12 epochs, full train split) | **0.337** | Notebook 03 → evaluated in Notebook 04; unweighted mean across the 4 classes on defect rows (see below) |
+| Small U-Net baseline (3 epochs, 1,000 images, seed 42) | 0.132 | Notebook 02, evaluated on the test split with the same headline metric (val Dice 0.328 pooled / 0.102 unweighted, epoch 3); only class 3 learned |
+| Compact U-Net, run2 (12 epochs, full train split, seed 42) | **0.564** | Notebook 03 → evaluated in Notebook 04; best checkpoint epoch 11 by unweighted val Dice (0.211) |
 
-Per-class Dice/IoU on the test split (668 images; mean over rows where the
-class is present in the ground truth):
+Per-class Dice/IoU for the headline run (run2) on the test split (668
+images; mean over rows where the class is present in the ground truth):
 
 | Class | Rows in test | Mean Dice | Mean IoU |
 | --- | --- | --- | --- |
-| 1 | 102 | 0.402 | 0.285 |
-| 2 | 36 | 0.000 | 0.000 |
-| 3 | 485 | 0.604 | 0.462 |
-| 4 | 87 | 0.340 | 0.222 |
+| 1 | 102 | 0.509 | 0.370 |
+| 2 | 36 | 0.362 | 0.254 |
+| 3 | 485 | 0.671 | 0.534 |
+| 4 | 87 | 0.714 | 0.575 |
 
-Other ways the same test result averages out (Notebook 04 prints both):
-frequency-weighted mean Dice over defect rows **0.512**, and **0.591** over
-all (image, class) rows including correctly-empty ones. The honest headline
-is the per-class table: the model is useful on class 3 (0.604), moderate on
-classes 1 and 4, and never predicts class 2 — only 247 class-2 rows exist in
-the training data. It also fires false positives on 746 of 1,962 clean
-(image, class) rows (38%).
+Other ways the same test result averages out (Notebook 04 prints all of
+them): frequency-weighted mean Dice over defect rows **0.637**, and **0.516**
+over all (image, class) rows including correctly-empty ones. The model is
+strongest on class 4 (0.714) and class 3 (0.671), moderate on class 1
+(0.509), and weakest on the rare class 2 (0.362, from only 247 training
+rows). It fires false positives on 1,035 of 1,962 clean (image, class) rows
+(53%) — it predicts aggressively, so the headline (defect rows only) must
+always be read together with that false-positive rate. The last-epoch
+checkpoint scores 0.571 on test, so the headline is not a one-epoch fluke,
+and the same checkpoint scores 0.574 on the validation split with the same
+per-image estimator.
+
+### What the December 2026 re-runs found
+
+- **The original 0.337 was an underestimate caused by checkpoint selection.**
+  The November run selected its checkpoint by pooled validation Dice, which
+  peaked at epoch 3. Re-training with a full seed (run1) reproduced the same
+  flaw more starkly: pooled val Dice peaked at epoch 1 (0.293) and that
+  checkpoint scored only **0.131** on test. Selecting instead by the
+  unweighted mean of per-class val Dice — the headline metric — picks epoch
+  11 and scores **0.564** (run2). `src/train.py` now selects by the
+  unweighted metric and also saves the final-epoch weights
+  (`last_model.pt`). Run1's artifacts are kept under `outputs/run1/` as the
+  record of the selection finding.
+- **Seeds do not give bitwise-identical results on CUDA.** Two runs of the
+  baseline with the same seed 42 gave best val Dice 0.309 (epoch 2) vs 0.328
+  (epoch 3) and test means 0.124 vs 0.132 — consistent with known CUDA
+  nondeterminism in transposed-convolution and BatchNorm backward passes.
+  A seed makes a run reproducible in expectation, not bit-for-bit.
+- **Baseline, head-to-head:** the small U-Net baseline scores 0.132 on the
+  test split with the same metric (class 3: 0.527; classes 1/2/4: 0.000), so
+  the full model (0.564) beats it clearly, including on the rare class 2.
+  The old comparison (baseline val 0.316 vs full-model test 0.337) mixed
+  splits and Dice definitions and is retired.
+- **Class-2 experiment:** see Notebook 05. Oversampling class-2 images 4x
+  per epoch, 12 epochs, seeds 42 and 123 — validation suggests a small
+  improvement (seed 42: unweighted val 0.231 vs 0.211 without oversampling;
+  val class-2 0.065 vs 0.027), but the test verdict is still open — the
+  Colab sessions died before the test evaluation. Details in
+  `docs/model-card.md`.
+
+## Weights
+
+Trained weights (`best_model.pt`, ~31 MB) are **not stored in this repo**:
+they are binary, and the available GitHub tooling here cannot publish a
+Release asset (the connector only lists/gets releases). Model selection,
+history and per-image test results are committed as text under `outputs/`,
+so every number above is reproducible from the committed artifacts plus the
+code and the seed.
 
 ## Figures
 
 Standalone publication-style figures (SVG) for the results above, with
 journal-style captions, are in [`docs/figures.md`](docs/figures.md) —
 class distribution, defect sizes, training curve, per-class test Dice, and
-sample predictions including the class-2 failure case.
+sample predictions.
 
 ![Mean Dice per class on the held-out test split](figures/fig04_test_dice_per_class.svg)
 
@@ -48,24 +96,36 @@ sample predictions including the class-2 failure case.
 1. Accept the Severstal competition rules on Kaggle, then download the data
    into `data/` (`train.csv`, `train_images/`).
 2. `pip install -r requirements.txt`
-3. Run the notebooks in order: `01_eda` → `02_baseline` → `03_unet_training` → `04_evaluation`.
-   Training (`03`) runs on a Colab T4 GPU; see `docs/model-card.md` for the
-   exact command and cost (~1.24 compute units/hour on T4).
+3. Run the notebooks in order: `01_eda` → `02_baseline` → `03_unet_training` → `04_evaluation` → `05_class2_experiment`.
+   Training (`03`, `05`) runs on a Colab T4 GPU; see `docs/model-card.md` for
+   the exact commands and cost (~1.24 compute units/hour on T4). Training is
+   seeded (`--seed 42` by default); the split seed stays 42 so the test
+   split never changes.
 
 ## Project structure
 
 ```
 notebooks/
   01_eda.ipynb            Exploratory analysis: class balance, mask sizes, examples
-  02_baseline.ipynb       No-defect floor + small U-Net (3 epochs, 1,000 images)
-  03_unet_training.ipynb  Full U-Net training (compact U-Net, 12 epochs)
-  04_evaluation.ipynb     Honest evaluation on the held-out test split
+  02_baseline.ipynb       No-defect floor + small U-Net (3 epochs, 1,000 images) + test evaluation
+  03_unet_training.ipynb  Full U-Net training (compact U-Net, 12 epochs, seeded)
+  04_evaluation.ipynb     Honest evaluation on the held-out test split (prints the unweighted headline)
+  05_class2_experiment.ipynb  Class-2 oversampling experiment (2 seeds x 12 epochs)
 src/
   rle.py                  Run-length encode/decode for masks
   dataset.py              PyTorch dataset (image + 4-channel mask)
-  train.py                Training script (BCE + Dice loss, cosine schedule)
+  train.py                Training script (BCE + Dice loss, cosine schedule, seeded)
+  evaluate.py             Test/val evaluation with the headline metric (same as Notebook 04)
+  unet.py                 Compact U-Net
 docs/
   model-card.md           Data, method, metrics, limitations
+  figures.md              Figure captions and notes on numbers
+outputs/
+  baseline/               Baseline history, split, run config, test results
+  run1/                   Seeded retrain with pooled-val selection (selection finding)
+  run2/                   Headline seeded retrain (unweighted-val selection) + test results
+  c2_seed42/ c2_seed123/  Class-2 oversampling runs
+  test_results.csv        Headline run's per-image test results (copy of outputs/run2/test_results.csv)
 ```
 
 ## License

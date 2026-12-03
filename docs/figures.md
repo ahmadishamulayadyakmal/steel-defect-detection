@@ -2,13 +2,13 @@
 
 Publication-style figures for the results reported in the README and in
 `docs/model-card.md`. All numbers are recomputed from the data and result
-files (`data/train.csv`, `outputs/test_results.csv`,
-`outputs/run1/history.csv`, `outputs/baseline/history.csv`); the
-qualitative panel (Figure 5) is fresh CPU inference with the best checkpoint
-(`vm_backup/best_model.pt`, epoch 3 — the run's `outputs/run1/best_model.pt`
-lived only on the Colab VM), verified to reproduce the Dice scores in
-`outputs/test_results.csv`. Figures are vector SVG (Springer journal style:
-serif type, thin axes, muted palette).
+files (`data/train.csv`, `outputs/test_results.csv` — the headline run's
+copy of `outputs/run2/test_results.csv` — `outputs/run2/history.csv`,
+`outputs/baseline/history.csv`); the qualitative panel (Figure 5) is fresh
+CPU inference with the headline checkpoint
+(`vm_backup/best_model_run2_seed42.pt`, epoch 11 — verified to reproduce
+the Dice scores in `outputs/test_results.csv` exactly). Figures are vector
+SVG (Springer journal style: serif type, thin axes, muted palette).
 
 ## Figure 1. Class distribution
 
@@ -32,17 +32,20 @@ dominates in count, but class 4 defects are the largest on average (median
 Classes 1 and 2 are small defects (medians 3,326 and 2,944 px, under 1% of
 the image), which partly explains why they are harder to segment.
 
-## Figure 3. Training curve (validation Dice)
+## Figure 3. Training curve (validation Dice, unweighted)
 
 ![Training curve](../figures/fig03_training_curve.svg)
 
-**Figure 3.** Validation Dice per epoch for the compact U-Net trained on the
-full training split (5,332 images, 12 epochs) and for the small U-Net
-baseline (1,000 images, 3 epochs). The full run peaks early — Dice 0.258 at
-epoch 3 (marked) — and then plateaus around 0.22–0.26, ending at 0.257 in
-epoch 12, so the epoch-3 checkpoint is the one evaluated on the test split.
-The baseline reaches a higher validation Dice (0.316) only because it
-learns class 3 alone and ignores the other classes.
+**Figure 3.** Unweighted mean of per-class validation Dice per epoch for
+the headline run (run2: compact U-Net, full training split, 12 epochs,
+seed 42) and for the small U-Net baseline (1,000 images, 3 epochs). The
+headline run improves through training and peaks late — Dice 0.211 at
+epoch 11 (marked) — so the epoch-11 checkpoint is the one evaluated on the
+test split. The baseline reaches only 0.102 (epoch 3) on the same metric.
+Note the pooled validation Dice behaves differently (run2 best 0.297 at
+epoch 6) and must not be read off this figure: it is dominated by class 3
+and by false positives on empty rows, which is why it is no longer used
+for checkpoint selection (see the model card).
 
 ## Figure 4. Test Dice per class (headline result)
 
@@ -50,11 +53,11 @@ learns class 3 alone and ignores the other classes.
 
 **Figure 4.** Mean Dice per class on the held-out test split (668 images,
 mean over rows where the class is present in the ground truth). The
-unweighted mean across the four classes is 0.337 (dashed line). Class 3 is
-the only strong result (0.604, n = 485); classes 1 and 4 are moderate
-(0.402 and 0.340). Class 2 scores 0.000 — the model never predicts it
-(0 of 36 test rows get any predicted pixels), a direct consequence of having
-only 247 class-2 rows to learn from.
+unweighted mean across the four classes is 0.564 (dashed line). Class 4 is
+the strongest result (0.714, n = 87), followed by class 3 (0.671,
+n = 485) and class 1 (0.509, n = 102). Class 2 is weakest (0.362,
+n = 36) — improved from 0.000 in the original run, but still limited by
+having only 247 training rows.
 
 ## Figure 5. Sample predictions
 
@@ -62,12 +65,12 @@ only 247 class-2 rows to learn from.
 
 **Figure 5.** Three test images with ground-truth and predicted masks
 overlaid (teal: ground truth; brick red: prediction). Top: a class-3 defect
-segmented well (Dice 0.930, image `c2bce72b1.jpg`). Middle: a small class-1
-defect, largely recovered but with ragged edges (Dice 0.742, image
-`bc73f75a5.jpg`). Bottom: a class-2 defect the model misses entirely — the
-prediction panel is empty while the ground truth shows a clear defect
-(Dice 0.000, image `ebdc35de8.jpg`). The panel is the visual counterpart of
-Figure 4: the method works where data is plentiful and fails where it is not.
+segmented well (Dice 0.952, image `8313b4e90.jpg`). Middle: a class-1
+defect, largely recovered (Dice 0.783, image `e816d6d9a.jpg`). Bottom: the
+worst class-2 case — the model predicts class 2 now (1,149 px) but in the
+wrong place, so the overlap is zero (Dice 0.000, image `c35fa49e2.jpg`,
+ground truth 1,266 px). The panel is the visual counterpart of Figure 4:
+the method works well where it predicts, and class 2 remains the hard case.
 
 ## Notes on numbers
 
@@ -76,8 +79,17 @@ Figure 4: the method works where data is plentiful and fails where it is not.
   because it used only the first 200 rows per class as a preview; the
   full-data values used here supersede them.
 - The Dice scores in Figures 3–5 are the values in `outputs/test_results.csv`
-  and `outputs/run1/history.csv`, rounded to three decimals. The unweighted
-  test mean (0.337) is the mean of the four per-class means; the
-  frequency-weighted mean over defect rows is 0.512 and the mean over all
-  (image, class) rows including correctly empty ones is 0.591 — see the
+  (headline run2), `outputs/run2/history.csv` and
+  `outputs/baseline/history.csv`, rounded to three decimals. The unweighted
+  test mean (0.564) is the mean of the four per-class means; the
+  frequency-weighted mean over defect rows is 0.637 and the mean over all
+  (image, class) rows including correctly empty ones is 0.516 — see the
   README for why the unweighted mean is the headline.
+- The original November run (unseeded, pooled-val selection) scored 0.337
+  on test, and the seeded rerun with the same pooled selection (run1)
+  scored 0.131 — both are superseded by run2 (0.564) and documented in the
+  model card; their artifacts are kept under `outputs/run1/`. The figures
+  show the headline run only.
+- The headline model fires false positives on 1,035 of 1,962 clean
+  (image, class) rows (53%); the test headline (defect rows only) does not
+  penalise those, so read the two numbers together.
