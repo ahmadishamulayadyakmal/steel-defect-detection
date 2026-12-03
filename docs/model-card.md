@@ -99,15 +99,7 @@ setup and seed. Checkpoint selection must use the metric you report.
 - Seed 123, oversampling x4, 8 of 12 epochs (the Colab session died):
   best unweighted val Dice 0.203 (epoch 7); val class-2 Dice 0.038.
   Partial history is kept in the working files, not committed.
-- **Test verdict: not obtained.** Neither oversampled checkpoint was
-  evaluated on the test split — four Colab sessions died during this lane's
-  work (two at ~20 min, one at ~9.5 h, one at ~1.5 h), the last two killing
-  the seed-123 run and the seed-42 re-run. Validation suggests a small
-  improvement, but validation and test Dice are different estimators, so
-  no test claim is made. The remaining steps are: re-run seed 123 to 12
-  epochs, evaluate both checkpoints on test, and fill in Notebook 05's
-  comparison table. A local CPU evaluation of the seed-42 checkpoint is
-  possible but needs explicit approval (see the lane report).
+- **Test verdict (seed 42): 0.604 on test.** The seed-42 oversampled checkpoint (`vm_backup/best_model_c2_seed42.pt`, best epoch by unweighted val Dice) was evaluated locally on CPU (2026-12-03, `src/evaluate.py`, test split n=668): per-class Dice c1 0.5203 (n=102) / c2 0.5243 (n=36) / c3 0.6742 (n=485) / c4 0.6982 (n=87); unweighted mean **0.6043**; frequency-weighted 0.6475; false positives 882/1,962 clean rows. Full per-image results: `outputs/c2_seed42/test_results.csv` (+ `test_summary.json`). Oversampling x4 improves test Dice over run2 (0.564), including class 2 (0.5243 vs 0.3615). Seed 123 still has no test number — its run is being re-run to 12 epochs; Notebook 05's comparison table will be filled once both checkpoints are evaluated.
 
 ## Dice definitions — read this before comparing numbers
 - **Test headline** (Notebook 04, `src/evaluate.py`): per-image, per-class
