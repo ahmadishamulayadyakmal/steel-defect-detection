@@ -6,7 +6,7 @@ production line can spot bad sheets automatically instead of by eye.
 **Data:** Severstal Steel Defect Detection (Kaggle competition 2019) —
 12,568 train images (256x1600), 7,095 (image, class) rows with defects over
 6,666 images, 4 defect classes. Masks are run-length encoded. The data is
-downloaded from Kaggle by the notebooks; it is not committed to this repo.
+downloaded from Kaggle by the notebooks; it is not committed to this repo. `segmentation_fixture/` holds a separate synthetic test fixture (generated shapes, no Severstal images).
 
 ## Results (held-out test split, 10% of images, never used for training or selection)
 
@@ -44,6 +44,20 @@ checkpoint scores 0.571 on test, so the headline is not a one-epoch fluke,
 and the same checkpoint scores 0.574 on the validation split with the same
 per-image estimator.
 
+### Which Dice is the 0.564? (read this first)
+
+The headline **0.564 is defect-only Dice**. It averages, per class, the Dice over test rows where that class is present in the ground truth, then takes the unweighted mean of the four classes. Rows with no defect are not in it. Recomputed from `outputs/run2/test_results.csv` with `src/report_metrics.py` (one run, seed 42, 668 test images, 2,672 image-class rows):
+
+| Variant | Value | Rows used |
+| --- | --- | --- |
+| Defect-only, unweighted over 4 classes (headline) | **0.564** | 710 defect rows (102 / 36 / 485 / 87) |
+| Defect-only, pooled over rows | 0.637 | 710 defect rows |
+| All rows, empty-vs-empty counted as 1.0 | 0.516 | 2,672 rows |
+
+927 of the 1,962 clean rows are empty-vs-empty and score about 1.0 in the all-rows mean. Do not quote the all-rows number as accuracy on defects. The model predicts a defect on 1,035 of the 1,962 clean rows (53%). Validation Dice in `src/train.py` skips empty-vs-empty rows, so it is not the same quantity as the all-rows test mean.
+
+The synthetic fixture in `segmentation_fixture/` uses the empty-vs-empty = 1.0 convention for its background class. Its numbers are not Severstal results.
+
 ### What the December 2026 re-runs found
 
 - **The original 0.337 was an underestimate caused by checkpoint selection.**
@@ -72,6 +86,25 @@ per-image estimator.
   val class-2 0.065 vs 0.027), but the test verdict is still open — the
   Colab sessions died before the test evaluation. Details in
   `docs/model-card.md`.
+
+## Tests and CI
+
+```
+pip install numpy pandas pytest
+python -m pytest -q tests                  # metric variants, committed-CSV numbers, split overlap
+cd segmentation_fixture && python -m pytest -q   # synthetic fixture, NumPy only
+```
+
+GitHub Actions runs both on every pull request. They need no GPU, no torch and no Kaggle data. They do not retrain or re-evaluate the U-Net.
+
+## Limits
+
+- One training run per setting and one split (seed 42). No confidence intervals and no repeat seeds for the headline.
+- Class 2 has 36 test rows, so its Dice (0.362) is noisy.
+- The model has many false positives on clean rows (53%). Dice on defect rows alone hides this.
+- The class-2 oversampling test result is missing; only validation numbers exist.
+- Kaggle data and trained weights are not in this repo. The test evaluation cannot be rerun here; only the committed per-image CSVs can be rechecked.
+- Results are on Severstal images from one competition. No plant validation.
 
 ## Weights
 
@@ -120,6 +153,9 @@ src/
 docs/
   model-card.md           Data, method, metrics, limitations
   figures.md              Figure captions and notes on numbers
+tests/                    Cheap tests (no GPU, no data download)
+src/report_metrics.py     Recomputes the Dice variants from a results CSV
+segmentation_fixture/     Synthetic 48x48 NumPy U-Net fixture (test only, not Severstal); history imported from steel-defect-segmentation
 outputs/
   baseline/               Baseline history, split, run config, test results
   run1/                   Seeded retrain with pooled-val selection (selection finding)
