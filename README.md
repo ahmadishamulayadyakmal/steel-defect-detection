@@ -12,7 +12,7 @@ downloaded from Kaggle by the notebooks; it is not committed to this repo. `segm
 
 Headline metric everywhere below: **unweighted mean Dice across the four
 classes**, each class mean taken over the test rows where that class is
-present in the ground truth. All runs below use the identical test split
+present in the ground truth. The 10% test split is drawn from the 6,666 images that contain at least one defect (verified from `train.csv`); the 5,902 defect-free images are not in any split. All runs below use the identical test split
 (seed 42: 5,332 train / 666 val / 668 test images), so the numbers are
 directly comparable.
 
@@ -58,6 +58,25 @@ The headline **0.564 is defect-only Dice**. It averages, per class, the Dice ove
 
 The synthetic fixture in `segmentation_fixture/` uses the empty-vs-empty = 1.0 convention for its background class. Its numbers are not Severstal results.
 
+## Improved model (EfficientNet-B3 U-Net, 3 seeds)
+
+**Dataset:** Severstal Steel Defect Detection (Kaggle, 12,568 train JPG, `train.csv` 7,095 rows over 6,666 images; counts as reported by the Kaggle file listing and `train.csv`; the kernel run printed the same 7,095 rows and 12,568 images, but that log is not committed). **Split:** the same `outputs/run2/split.json` as every result above (seed 42, 5,332 train / 666 val / 668 test, image ids only). All 6,666 split images contain at least one defect; the 5,902 defect-free images are in none of the splits, so "clean rows" below are class-absent rows inside defective images. **Metric variant:** defect-only, unweighted over the 4 classes (the headline above), computed by `src/report_metrics.py` from per-(image, class) CSVs. **Seeds:** 0, 1, 2 (training seed; split fixed). **Setup:** `segmentation_models_pytorch` U-Net, EfficientNet-B3 ImageNet encoder, BCE + Dice loss, flips + brightness/contrast augmentation, AdamW lr 3e-4, 12 epochs, batch 16, mixed precision, 256x512 input. Epoch (best validation defect-only Dice), encoder and loss were chosen on the validation split only. The test split was read once per final run.
+
+| Model (test, 668 images) | Defect-only Dice, unweighted (headline) | Defect-only pooled | All rows (empty = 1.0) | False-positive rows (of 1,962 clean) |
+| --- | --- | --- | --- | --- |
+| Original run2 baseline (`outputs/run2/test_results.csv`, seed 42) | 0.5637 | 0.6371 | 0.5162 | 1,035 |
+| Baseline retrained with the same code on Kaggle (`outputs/baseline_retrain/`, seed 42) | 0.5769 | 0.6463 | 0.5617 | 920 |
+| **EfficientNet-B3 U-Net, mean ± std of 3 seeds** (`outputs/final_summary.json`) | **0.6326 ± 0.0196** | 0.6975 ± 0.0076 | 0.7551 ± 0.0098 | 439.7 ± 28.4 |
+
+Per seed (defect-only, unweighted): seed 0 = 0.6250, seed 1 = 0.6179, seed 2 = 0.6549. Per class, mean ± std over seeds (classes 1 / 2 / 3 / 4): 0.6062 ± 0.0041, 0.4341 ± 0.0665, 0.7239 ± 0.0047, 0.7661 ± 0.0047. The std is the sample std (n = 3).
+
+- **Sanity check of the old baseline:** the `src/report_metrics.py` recomputation from the committed CSV gives 0.5637 (matches the 0.564 headline). Retraining the old U-Net with the unchanged `src/train.py` and `src/evaluate.py` on a Kaggle T4 gives 0.5769, a gap of 0.013, which fits the CUDA nondeterminism noted above; the original weights are not available. The gain of the new model over both baselines (+0.069 and +0.056) is larger than its seed std (0.020), from 3 seeds only.
+- **Validation-chosen post-processing did not help the headline.** Per-class thresholds and minimum area chosen on validation by all-rows Dice cut the test defect-only Dice to 0.5002 ± 0.0366 (false positives fall to 74.3 rows) because small true defects are removed. Per-class thresholds chosen on validation by defect-only Dice (no min-area) give 0.6337 ± 0.0165 on test; the validation gain over threshold 0.5 was 0.0013 to 0.0026 (per seed), so the headline keeps threshold 0.5, no min-area. All three settings are in `outputs/final/*/test_results_{default,tuned,tuned_defect}.csv`.
+- **Variants tried (validation only, seed 0, defect-only Dice at threshold 0.5):** EfficientNet-B3 0.6800; ResNet34 0.6607; ResNet34 with flip-only augmentation 0.6576; ResNeXt50 0.6256; ResNet34 with BCE-only loss 0.3441 (classes 1 and 2 not learned). Files: `outputs/improved/*/summary.json`. Hflip test-time augmentation was implemented (`--tta`) but not run.
+- **Where it ran:** Kaggle Notebooks GPU (private script kernels, competition data mounted, no token on any VM). Seed 1 and seed 2 summaries record `Tesla T4`; the seed 0 summary predates that field and does not record the GPU model.
+- **Not validated:** one plant, one camera, no cross-plant test; the split is random at image level and Severstal frames come from a continuous line, so neighbouring frames may sit in both train and test (near-duplicate leakage, not measured). This can inflate the baseline and the new numbers alike. The meaning of class ids 1-4 is UNVERIFIED (the data gives no names); a test set of 668 images (class 2 has 36 test rows, so its Dice is noisy); only 3 seeds; no confidence intervals beyond the seed std; the behaviour on the 5,902 defect-free images is untested because they are not in the split; Severstal rules text was not read by the author of these changes (UNVERIFIED), so no images, masks or thumbnails are committed.
+- **Reproduce:** run `src/download_data.py` (needs your own Kaggle token and accepted rules) or use a Kaggle kernel with the competition attached, then `python src/improve.py --data data --out outputs/final/effb3_seed0 --encoder efficientnet-b3 --seed 0 --test`, then `python src/aggregate_results.py`. `kaggle/build_kernel.py` builds the kernels that were used.
+
 ### What the December 2026 re-runs found
 
 - **The original 0.337 was an underestimate caused by checkpoint selection.**
@@ -100,7 +119,8 @@ GitHub Actions runs both on every pull request. They need no GPU, no torch and n
 
 ## Limits
 
-- One training run per setting and one split (seed 42). No confidence intervals and no repeat seeds for the headline.
+- One split (seed 42). The original 0.564 headline is a single run; the improved model has 3 seeds (see "Improved model"), no confidence intervals.
+- The test set holds only images with a defect, so the false-positive rate is measured on class-absent rows of defective images, not on defect-free steel.
 - Class 2 has 36 test rows, so its Dice (0.3615) is noisy.
 - The model has many false positives on clean rows (53%). Dice on defect rows alone hides this.
 - The class-2 oversampling test results are single runs (seed 42: 0.604; seed 123, partial 4 epochs: 0.485). No repeat seeds, so the gain over run 2 (0.564) is not established.

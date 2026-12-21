@@ -1,0 +1,80 @@
+{
+  "gpu": "Tesla T4",
+  "args": {
+    "data": "/kaggle/input/competitions/severstal-steel-defect-detection",
+    "split_file": "outputs/run2/split.json",
+    "encoder": "efficientnet-b3",
+    "weights": "imagenet",
+    "aug": "flipbright",
+    "loss": "bce_dice",
+    "epochs": 12,
+    "batch": 16,
+    "lr": 0.0003,
+    "seed": 1,
+    "tta": false,
+    "test": true,
+    "out": "outputs/final/effb3_seed1"
+  },
+  "best_epoch": 11,
+  "val_default_thr0.5_minarea0": {
+    "defect_only_unweighted": 0.6780278086662292,
+    "per_class": [
+      0.6363987922668457,
+      0.5735962390899658,
+      0.7285729646682739,
+      0.7735432386398315
+    ],
+    "all_rows": 0.775642454624176,
+    "false_positive_rate_clean_rows": 0.2039775550365448
+  },
+  "postproc": {
+    "threshold": [
+      0.8,
+      0.8,
+      0.7,
+      0.4
+    ],
+    "min_area_px": [
+      1000,
+      600,
+      600,
+      1000
+    ]
+  },
+  "val_tuned": {
+    "defect_only_unweighted": 0.5278897881507874,
+    "per_class": [
+      0.3077971935272217,
+      0.31627070903778076,
+      0.7139378786087036,
+      0.7735533714294434
+    ],
+    "all_rows": 0.8887697458267212,
+    "false_positive_rate_clean_rows": 0.03059663437306881
+  },
+  "postproc_defect": {
+    "threshold": [
+      0.5,
+      0.3,
+      0.6,
+      0.4
+    ],
+    "min_area_px": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "val_tuned_defect": {
+    "defect_only_unweighted": 0.6799716204404831,
+    "per_class": [
+      0.6363987922668457,
+      0.5810738205909729,
+      0.7288151979446411,
+      0.7735986709594727
+    ],
+    "all_rows": 0.7596202492713928,
+    "false_positive_rate_clean_rows": 0.2259051501750946
+  }
+}

@@ -1,0 +1,1 @@
+["python src/improve.py --data {D} --out outputs/final/effb3_seed2 --encoder efficientnet-b3 --seed 2 --test"]
