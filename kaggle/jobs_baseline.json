@@ -1,0 +1,1 @@
+["python src/train.py --data {D} --epochs 12 --batch 8 --seed 42 --out outputs/baseline_retrain && python src/evaluate.py --data {D} --checkpoint outputs/baseline_retrain/best_model.pt --split-file outputs/run2/split.json --out outputs/baseline_retrain/test_results.csv"]

@@ -1,0 +1,7 @@
+﻿[
+    "python src/improve.py --data {D} --out outputs/improved/v1_resnet34_bcedice_flipbright --encoder resnet34 --seed 0",
+    "python src/improve.py --data {D} --out outputs/improved/v2_effb3_bcedice_flipbright --encoder efficientnet-b3 --seed 0",
+    "python src/improve.py --data {D} --out outputs/improved/v3_resnext50_bcedice_flipbright --encoder resnext50_32x4d --seed 0",
+    "python src/improve.py --data {D} --out outputs/improved/v4_resnet34_bcedice_flip --encoder resnet34 --aug flip --seed 0",
+    "python src/improve.py --data {D} --out outputs/improved/v5_resnet34_bce_flipbright --encoder resnet34 --loss bce --seed 0"
+]

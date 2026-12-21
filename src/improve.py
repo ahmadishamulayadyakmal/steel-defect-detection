@@ -73,13 +73,16 @@ def norm(x, dev):
 
 
 @torch.no_grad()
-def predict(model, X, dev, bs=32):
+def predict(model, X, dev, bs=32, tta=False):
     model.eval()
     out = []
     for i in range(0, len(X), bs):
         xb = norm(X[i:i + bs].to(dev).float() / 255, dev)
         with torch.autocast("cuda", enabled=dev == "cuda"):
-            out.append(torch.sigmoid(model(xb).float()).half().cpu())
+            p = torch.sigmoid(model(xb).float())
+            if tta:  # average with the horizontally flipped prediction
+                p = (p + torch.sigmoid(model(xb.flip(3)).float()).flip(3)) / 2
+            out.append(p.half().cpu())
     return torch.cat(out)
 
 
@@ -108,8 +111,10 @@ def headline(dice, gt_px):
     return float(np.nanmean(per)), per
 
 
-def tune_postproc(prob, Y):
-    """Per class, grid over (threshold, min-area); maximise all-rows val Dice. Returns thr, minarea lists."""
+def tune_postproc(prob, Y, crit="all"):
+    """Per class, grid over (threshold, min-area). crit='all': maximise all-rows val Dice (empty-vs-empty = 1.0,
+    penalises false positives; found to cut the defect-only headline). crit='defect': maximise defect-only val
+    Dice with min-area fixed at 0. Returns thr, minarea lists."""
     gt = Y.bool()
     best_thr, best_ma = [], []
     for c in range(4):
@@ -117,13 +122,14 @@ def tune_postproc(prob, Y):
         for t in THRESHOLDS:
             base = prob[:, c].float() > t
             area = base.sum((1, 2))
-            for m in MIN_AREAS:
+            for m in (MIN_AREAS if crit == "all" else [0]):
                 pred = base.clone()
                 pred[area < m] = False
                 p, g = pred.float(), gt[:, c].float()
                 inter = (p * g).sum((1, 2))
                 union = p.sum((1, 2)) + g.sum((1, 2))
-                s = float(((2 * inter + 1e-6) / (union + 1e-6)).mean())
+                d = (2 * inter + 1e-6) / (union + 1e-6)
+                s = float(d.mean() if crit == "all" else d[g.sum((1, 2)) > 0].mean())
                 if s > bs:
                     bs, bt, bm = s, t, m
         best_thr.append(bt)
@@ -153,6 +159,7 @@ def main():
     ap.add_argument("--batch", type=int, default=16)
     ap.add_argument("--lr", type=float, default=3e-4)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--tta", action="store_true", help="hflip TTA for the final val/test predictions")
     ap.add_argument("--test", action="store_true", help="also score the test split (final runs only)")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
@@ -206,9 +213,9 @@ def main():
             torch.save(model.state_dict(), os.path.join(a.out, "best_model.pt"))
 
     model.load_state_dict(torch.load(os.path.join(a.out, "best_model.pt"), map_location=dev))
-    pv = predict(model, Xva, dev)
+    pv = predict(model, Xva, dev, tta=a.tta)
     thr, ma = tune_postproc(pv, Yva)
-    summ = {"args": vars(a), "best_epoch": int(np.argmax([h["val_defect_only_unweighted"] for h in hist])) + 1}
+    summ = {"gpu": torch.cuda.get_device_name(0) if dev == "cuda" else "cpu", "args": vars(a), "best_epoch": int(np.argmax([h["val_defect_only_unweighted"] for h in hist])) + 1}
 
     def val_report(th, m):
         pred = binarize(pv, th, m)
@@ -220,13 +227,16 @@ def main():
     summ["val_default_thr0.5_minarea0"] = val_report([0.5] * 4, [0] * 4)
     summ["postproc"] = {"threshold": thr, "min_area_px": ma}
     summ["val_tuned"] = val_report(thr, ma)
+    thr2, ma2 = tune_postproc(pv, Yva, "defect")
+    summ["postproc_defect"] = {"threshold": thr2, "min_area_px": ma2}
+    summ["val_tuned_defect"] = val_report(thr2, ma2)
     print(json.dumps({k: summ[k] for k in ("val_default_thr0.5_minarea0", "val_tuned")}), flush=True)
 
     if a.test:
         del Xtr, Ytr
         Xte, Yte = load_split(a.data, splits["test"])
-        pt = predict(model, Xte, dev)
-        for name, th, m in (("default", [0.5] * 4, [0] * 4), ("tuned", thr, ma)):
+        pt = predict(model, Xte, dev, tta=a.tta)
+        for name, th, m in (("default", [0.5] * 4, [0] * 4), ("tuned", thr, ma), ("tuned_defect", thr2, ma2)):
             df = to_frame(splits["test"], binarize(pt, th, m), Yte)
             df.to_csv(os.path.join(a.out, f"test_results_{name}.csv"), index=False)
     json.dump(summ, open(os.path.join(a.out, "summary.json"), "w"), indent=2)
