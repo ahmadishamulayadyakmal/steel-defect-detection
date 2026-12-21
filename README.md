@@ -113,12 +113,12 @@ Per seed (defect-only, unweighted): seed 0 = 0.6250, seed 1 = 0.6179, seed 2 = 0
 
 | Property | NEU-DET (Kaggle mirror `kaustubhdikshit/neu-surface-defect-database`) | GC10-DET (Kaggle mirror `alex000kim/gc10det`) |
 |---|---|---|
-| Images used | 1800 (300 per class) | 2294 XML files, 2312 JPG in the mirror (the paper reports 3570) |
+| Images used | 1800 (300 per class) | 2206 used (2294 XML files and 2312 JPG in the mirror; about 88 XML files were skipped because their JPG was not found; the paper reports 3570) |
 | Image size | 200 x 200, RGB copy of gray | 2048 x 1000, gray (all 2312 files) |
 | Labels | VOC boxes, one class per image | VOC boxes, several classes per image possible |
 | License | not stated by Kaggle ("unknown") | Kaggle "unknown"; paper CC BY 4.0 (dataset terms not verified) |
 
-Folder-to-class mapping for GC10-DET was read from the XML box names (folder n holds boxes named `n_<pinyin>`; `7_yiwu` is the paper's inclusion). Class counts and the audit are in `outputs/cross_dataset/data_audit.json` (script `src/cross_audit.py`).
+Folder-to-class mapping for GC10-DET was read from the XML box names (folder n holds boxes named `n_<pinyin>`; `7_yiwu` is taken as inclusion). The mapping is by class order: the [GC10-DET paper (Lv et al., Sensors 2020)](https://www.mdpi.com/1424-8220/20/6/1562) lists inclusion 7th of ten classes. It is UNVERIFIED against the dataset authors, and no official statement of the folder-to-class mapping was found. Class counts and the audit are in `outputs/cross_dataset/data_audit.json` (script `src/cross_audit.py`).
 
 **Task and protocol.** Positive = inclusion present (NEU-DET: folder `inclusion`; GC10-DET: at least one `7_yiwu` box). The other class images are the negatives, so the negatives are different defects in the two sets. Images are resized to 256 x 256 gray. Model: ResNet18 (ImageNet weights), 12 epochs. Splits are 70/15/15: NEU-DET per class at random, GC10-DET grouped by the coil token in the file name (no token is shared between splits). The epoch and the decision threshold (best F1) are chosen on the validation split of the training set only. Each model is scored once on the test split of both sets. 3 seeds (0, 1, 2), mean ± std (ddof = 1). Run on a Kaggle GPU with `kaggle/build_cross_kernel.py` and `src/cross_inclusion.py`; results are in `outputs/cross_dataset/`.
 
@@ -131,7 +131,7 @@ Folder-to-class mapping for GC10-DET was read from the XML box names (folder n h
 
 **How to read it.** Cross-dataset AUC is near chance for NEU-DET to GC10-DET and is unstable for GC10-DET to NEU-DET. The cross F1 of GC10-DET to NEU-DET is 0 because the threshold set on GC10-DET validation data flags no NEU-DET test image. The probe shows a large domain shift. It does not show that inclusions look different, because the inclusion definition in each set is not verified to be the same.
 
-**Limits.** The GC10-DET validation split holds 24 positive images and the test split 52, so the thresholds and F1 values are noisy. NEU-DET is small, clean and nearly solved in-domain (its split is by image, with no coil information to group on, so near-duplicates may leak). Resizing 2048 x 1000 images to 256 x 256 can remove small defects. 3 seeds with one data split give no estimate of split variance. 1258 of the 3570 GC10-DET images are not in the mirror (reason not verified), and 18 mirror images without XML were dropped.
+**Limits.** The GC10-DET train split holds 124 positive images, the validation split 24 and the test split 52. The NEU-DET test split holds 45 positives. So the thresholds and F1 values are noisy. NEU-DET is small, clean and nearly solved in-domain (its split is by image, with no coil information to group on, so near-duplicates may leak). Resizing 2048 x 1000 images to 256 x 256 can remove small defects. 3 seeds with one data split give no estimate of split variance. 1258 of the 3570 GC10-DET images are not in the mirror (reason not verified), and 18 mirror images without XML were dropped. About 88 XML files were skipped because their JPG was not found, so 2206 GC10-DET images were used. NEU-DET validation AUC is 1.0, so the chosen epochs (6, 1, 1) are arbitrary (the first epoch that reaches 1.0) and the threshold comes from a saturated validation set; this weakens the NEU-DET to GC10-DET numbers. A GC10-DET image can hold several defect classes, so its negatives may also contain other defect boxes, while a NEU-DET image holds one class.
 
 ## Tests and CI
 
