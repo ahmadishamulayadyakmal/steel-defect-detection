@@ -1,0 +1,54 @@
+{
+  "args": {
+    "data": "/kaggle/input/competitions/severstal-steel-defect-detection",
+    "split_file": "outputs/run2/split.json",
+    "encoder": "resnet34",
+    "weights": "imagenet",
+    "aug": "flip",
+    "loss": "bce_dice",
+    "epochs": 12,
+    "batch": 16,
+    "lr": 0.0003,
+    "seed": 0,
+    "tta": false,
+    "test": false,
+    "out": "outputs/improved/v4_resnet34_bcedice_flip"
+  },
+  "best_epoch": 12,
+  "val_default_thr0.5_minarea0": {
+    "defect_only_unweighted": 0.6575581729412079,
+    "per_class": [
+      0.6111350059509277,
+      0.555257260799408,
+      0.7184607982635498,
+      0.745379626750946
+    ],
+    "all_rows": 0.670904815196991,
+    "false_positive_rate_clean_rows": 0.34115245938301086
+  },
+  "postproc": {
+    "threshold": [
+      0.8,
+      0.7,
+      0.8,
+      0.7
+    ],
+    "min_area_px": [
+      1000,
+      600,
+      1000,
+      1000
+    ]
+  },
+  "val_tuned": {
+    "defect_only_unweighted": 0.5347310416400433,
+    "per_class": [
+      0.22144167125225067,
+      0.5288345217704773,
+      0.6535325050354004,
+      0.7351154685020447
+    ],
+    "all_rows": 0.8832608461380005,
+    "false_positive_rate_clean_rows": 0.019887812435626984
+  }
+}
