@@ -1,0 +1,124 @@
+{
+ "neu": {
+  "images_per_class": {
+   "crazing": 300,
+   "inclusion": 300,
+   "patches": 300,
+   "pitted_surface": 300,
+   "rolled-in_scale": 300,
+   "scratches": 300
+  },
+  "boxes_per_class": {
+   "crazing": 689,
+   "patches": 881,
+   "inclusion": 1011,
+   "pitted_surface": 432,
+   "rolled-in_scale": 628,
+   "scratches": 548
+  },
+  "image_sizes": {
+   "200x200 RGB": 1800
+  },
+  "total_images": 1800
+ },
+ "gc10": {
+  "images_per_folder": {
+   "1": 219,
+   "2": 273,
+   "3": 226,
+   "4": 289,
+   "5": 204,
+   "6": 651,
+   "7": 216,
+   "8": 31,
+   "9": 53,
+   "10": 150
+  },
+  "total_images": 2312,
+  "xml_files": 2294,
+  "box_names_per_folder": {
+   "1": {
+    "1_chongkong": 213,
+    "2_hanfeng": 116,
+    "6_siban": 29,
+    "5_youban": 13,
+    "4_shuiban": 3,
+    "3_yueyawan": 15,
+    "7_yiwu": 4,
+    "8_yahen": 9,
+    "9_zhehen": 3
+   },
+   "10": {
+    "10_yaozhe": 12,
+    "10_yaozhed": 131,
+    "9_zhehen": 4
+   },
+   "2": {
+    "2_hanfeng": 266,
+    "3_yueyawan": 20,
+    "5_youban": 11,
+    "6_siban": 7,
+    "8_yahen": 6,
+    "4_shuiban": 2,
+    "1_chongkong": 107,
+    "d": 1,
+    "7_yiwu": 1
+   },
+   "3": {
+    "3_yueyawan": 217,
+    "2_hanfeng": 114,
+    "1_chongkong": 4
+   },
+   "4": {
+    "4_shuiban": 286,
+    "6_siban": 22,
+    "5_youban": 35
+   },
+   "5": {
+    "5_youban": 494,
+    "6_siban": 9,
+    "4_shuiban": 14,
+    "7_yiwu": 7,
+    "3_yueyawan": 1,
+    "8_yahen": 2
+   },
+   "6": {
+    "6_siban": 706,
+    "5_youban": 8
+   },
+   "7": {
+    "7_yiwu": 331,
+    "3_yueyawan": 2,
+    "8_yahen": 3,
+    "4_shuiban": 42,
+    "6_siban": 21,
+    "5_youban": 6,
+    "1_chongkong": 1,
+    "2_hanfeng": 1
+   },
+   "8": {
+    "8_yahen": 60,
+    "7_yiwu": 2
+   },
+   "9": {
+    "9_zhehen": 65,
+    "4_shuiban": 2,
+    "8_yahen": 5,
+    "7_yiwu": 1
+   },
+   "all": {
+    "4_shuiban": 5,
+    "5_youban": 2,
+    "3_yueyawan": 10,
+    "2_hanfeng": 16,
+    "6_siban": 90,
+    "9_zhehen": 2,
+    "1_chongkong": 4,
+    "7_yiwu": 1
+   }
+  },
+  "sample_sizes": {
+   "2048x1000 L": 3
+  }
+ }
+}
