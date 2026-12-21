@@ -168,3 +168,23 @@ outputs/
 
 Code is MIT licensed. The Severstal dataset is Kaggle competition data —
 see the competition page for its terms; it is not redistributed here.
+
+## Results at a glance
+
+Journal-style figures (84 mm single column, Times-like serif 7 pt, Okabe-Ito colours), one per file, PNG 600 dpi in `figures/png/` and vector PDF in `figures/pdf/`. Rebuild with `python figures/make_figures.py` (needs numpy, pandas, matplotlib). Every plotted number is read from the committed CSV/JSON files and asserted against the README values. Test split: 668 Severstal images, 2,672 (image, class) rows, seed 42.
+
+| Figure | Caption (n, protocol) | Reading |
+| --- | --- | --- |
+| `fig01_dice_definitions` | Run 2, test split. Dice computed three ways: class-mean over 710 defect rows (0.564), pooled over the same rows (0.637), all 2,672 rows with empty-vs-empty = 1.0 (0.516). | The three numbers describe one model. Only 0.564 is the headline. |
+| `fig02_dice_per_class` | Run 2, mean Dice per class over defect rows (n = 102 / 36 / 485 / 87). | Classes 3 and 4 are above the class mean. Class 2 is lowest, with only 36 test rows. |
+| `fig03_dice_distribution` | Run 2, per-image Dice for defect rows, box = quartiles, whiskers = 1.5 IQR, dots = images. | Class 2 and class 1 spread widely, and several images score 0. |
+| `fig04_training_curve` | Run 2, validation Dice per epoch, per class and class mean (666 val images). | Class mean peaks at epoch 11 (0.211). Class 2 stays near 0 until epoch 7. |
+| `fig05_run_comparison` | Class-mean defect-row Dice on the same test split for baseline, run 1, run 2 and the two class-2 oversampling runs. | Selecting by class-mean validation Dice (run 2) lifts 0.131 to 0.564. |
+| `fig06_false_positives` | Run 2, 1,962 defect-free rows by class: empty mask predicted vs false positive. | The model predicts a defect on 1,035 of 1,962 clean rows (53%). Class 3 is worst (96%). |
+
+Caveats:
+- One run per setting and one split. There are no confidence intervals, so no error bars are drawn.
+- Class 2 mean Dice is 0.3615 in the CSV (0.361 in `fig02`); the table above in this README rounds it to 0.362.
+- `fig05`: the class-2 oversampling rows come from `outputs/c2_*/test_results.csv`. Seed 123 (marked * in the figure) is a partial run (4 epochs, session died). The README text above says the oversampling test verdict is open, but these test files are committed (0.604 and 0.485). Treat them as single runs.
+- Qualitative sample images are not drawn: Severstal images and weights are not in this repo.
+- Figures show Severstal results only. The synthetic fixture in `segmentation_fixture/` is not plotted.
