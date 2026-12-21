@@ -28,7 +28,7 @@ images; mean over rows where the class is present in the ground truth):
 | Class | Rows in test | Mean Dice | Mean IoU |
 | --- | --- | --- | --- |
 | 1 | 102 | 0.509 | 0.370 |
-| 2 | 36 | 0.362 | 0.254 |
+| 2 | 36 | 0.3615 | 0.254 |
 | 3 | 485 | 0.671 | 0.534 |
 | 4 | 87 | 0.714 | 0.575 |
 
@@ -36,7 +36,7 @@ Other ways the same test result averages out (Notebook 04 prints all of
 them): frequency-weighted mean Dice over defect rows **0.637**, and **0.516**
 over all (image, class) rows including correctly-empty ones. The model is
 strongest on class 4 (0.714) and class 3 (0.671), moderate on class 1
-(0.509), and weakest on the rare class 2 (0.362, from only 247 training
+(0.509), and weakest on the rare class 2 (0.3615, from only 247 training
 rows). It fires false positives on 1,035 of 1,962 clean (image, class) rows
 (53%) — it predicts aggressively, so the headline (defect rows only) must
 always be read together with that false-positive rate. The last-epoch
@@ -81,10 +81,11 @@ The synthetic fixture in `segmentation_fixture/` uses the empty-vs-empty = 1.0 c
   The old comparison (baseline val 0.316 vs full-model test 0.337) mixed
   splits and Dice definitions and is retired.
 - **Class-2 experiment:** see Notebook 05. Oversampling class-2 images 4x
-  per epoch, 12 epochs, seeds 42 and 123 — validation suggests a small
-  improvement (seed 42: unweighted val 0.231 vs 0.211 without oversampling;
-  val class-2 0.065 vs 0.027), but the test verdict is still open — the
-  Colab sessions died before the test evaluation. Details in
+  per epoch. Seed 42 (12 epochs) scores 0.604 on test (mean Dice over defect rows)
+  against 0.564 for run 2 without oversampling; class 2 rises from 0.3615 to 0.524
+  (`outputs/c2_seed42/test_summary.json`). Seed 123 is a partial run (4 epochs,
+  session died) and scores 0.485 (class 2: 0.496; `outputs/c2_seed123b/`). Each is a
+  single run, so treat the gain as suggestive, not proven. Details in
   `docs/model-card.md`.
 
 ## Tests and CI
@@ -100,9 +101,9 @@ GitHub Actions runs both on every pull request. They need no GPU, no torch and n
 ## Limits
 
 - One training run per setting and one split (seed 42). No confidence intervals and no repeat seeds for the headline.
-- Class 2 has 36 test rows, so its Dice (0.362) is noisy.
+- Class 2 has 36 test rows, so its Dice (0.3615) is noisy.
 - The model has many false positives on clean rows (53%). Dice on defect rows alone hides this.
-- The class-2 oversampling test result is missing; only validation numbers exist.
+- The class-2 oversampling test results are single runs (seed 42: 0.604; seed 123, partial 4 epochs: 0.485). No repeat seeds, so the gain over run 2 (0.564) is not established.
 - Kaggle data and trained weights are not in this repo. The test evaluation cannot be rerun here; only the committed per-image CSVs can be rechecked.
 - Results are on Severstal images from one competition. No plant validation.
 
@@ -184,7 +185,6 @@ Journal-style figures (84 mm single column, Times-like serif 7 pt, Okabe-Ito col
 
 Caveats:
 - One run per setting and one split. There are no confidence intervals, so no error bars are drawn.
-- Class 2 mean Dice is 0.3615 in the CSV (0.361 in `fig02`); the table above in this README rounds it to 0.362.
-- `fig05`: the class-2 oversampling rows come from `outputs/c2_*/test_results.csv`. Seed 123 (marked * in the figure) is a partial run (4 epochs, session died). The README text above says the oversampling test verdict is open, but these test files are committed (0.604 and 0.485). Treat them as single runs.
+- `fig05`: the class-2 oversampling rows come from `outputs/c2_*/test_results.csv`. Seed 123 (marked * in the figure) is a partial run (4 epochs, session died). Test values: 0.604 (seed 42) and 0.485 (seed 123). Treat them as single runs.
 - Qualitative sample images are not drawn: Severstal images and weights are not in this repo.
 - Figures show Severstal results only. The synthetic fixture in `segmentation_fixture/` is not plotted.
