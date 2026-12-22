@@ -1,0 +1,71 @@
+{
+  "configs": {
+    "default": {
+      "threshold": [
+        0.5,
+        0.5,
+        0.5,
+        0.5
+      ],
+      "min_area_px": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "global": {
+      "threshold": [
+        0.8,
+        0.8,
+        0.8,
+        0.8
+      ],
+      "min_area_px": [
+        1000,
+        1000,
+        1000,
+        1000
+      ]
+    },
+    "perclass": {
+      "threshold": [
+        0.5,
+        0.7,
+        0.8,
+        0.8
+      ],
+      "min_area_px": [
+        2000,
+        1000,
+        1000,
+        4000
+      ]
+    }
+  },
+  "val": {
+    "default": {
+      "all_images_dice": 0.6684365272521973,
+      "false_alarm_rate_clean": 0.9834834933280945,
+      "recall_defect_images": 1.0
+    },
+    "global": {
+      "all_images_dice": 0.8489867448806763,
+      "false_alarm_rate_clean": 0.6786786913871765,
+      "recall_defect_images": 0.8483483195304871
+    },
+    "perclass": {
+      "all_images_dice": 0.8560444712638855,
+      "false_alarm_rate_clean": 0.6351351141929626,
+      "recall_defect_images": 0.8063063025474548
+    }
+  },
+  "selected": "perclass",
+  "n": {
+    "val_defect": 666,
+    "val_clean": 666,
+    "test_defect": 668,
+    "test_clean": 668
+  },
+  "gpu": "Tesla T4"
+}

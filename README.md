@@ -12,7 +12,7 @@ downloaded from Kaggle by the notebooks; it is not committed to this repo. `segm
 
 Headline metric everywhere below: **unweighted mean Dice across the four
 classes**, each class mean taken over the test rows where that class is
-present in the ground truth. The 10% test split is drawn from the 6,666 images that contain at least one defect (verified from `train.csv`); the 5,902 defect-free images are not in any split. All runs below use the identical test split
+present in the ground truth. The 10% test split is drawn from the 6,666 images that contain at least one defect (verified from `train.csv`); the 5,902 defect-free images are not in this defect split (they are used only in "Clean-image evaluation" below). All runs below use the identical test split
 (seed 42: 5,332 train / 666 val / 668 test images), so the numbers are
 directly comparable.
 
@@ -74,7 +74,7 @@ Per seed (defect-only, unweighted): seed 0 = 0.6250, seed 1 = 0.6179, seed 2 = 0
 - **Validation-chosen post-processing did not help the headline.** Per-class thresholds and minimum area chosen on validation by all-rows Dice cut the test defect-only Dice to 0.5002 ± 0.0366 (false positives fall to 74.3 rows) because small true defects are removed. Per-class thresholds chosen on validation by defect-only Dice (no min-area) give 0.6337 ± 0.0165 on test; the validation gain over threshold 0.5 was 0.0013 to 0.0026 (per seed), so the headline keeps threshold 0.5, no min-area. All three settings are in `outputs/final/*/test_results_{default,tuned,tuned_defect}.csv`.
 - **Variants tried (validation only, seed 0, defect-only Dice at threshold 0.5):** EfficientNet-B3 0.6800; ResNet34 0.6607; ResNet34 with flip-only augmentation 0.6576; ResNeXt50 0.6256; ResNet34 with BCE-only loss 0.3441 (classes 1 and 2 not learned). Files: `outputs/improved/*/summary.json`. Hflip test-time augmentation was implemented (`--tta`) but not run.
 - **Where it ran:** Kaggle Notebooks GPU (private script kernels, competition data mounted, no token on any VM). Seed 1 and seed 2 summaries record `Tesla T4`; the seed 0 summary predates that field and does not record the GPU model.
-- **Not validated:** one plant, one camera, no cross-plant test; the split is random at image level and Severstal frames come from a continuous line, so neighbouring frames may sit in both train and test (near-duplicate leakage, not measured). This can inflate the baseline and the new numbers alike. The meaning of class ids 1-4 is UNVERIFIED (the data gives no names); a test set of 668 images (class 2 has 36 test rows, so its Dice is noisy); only 3 seeds; no confidence intervals beyond the seed std; the behaviour on the 5,902 defect-free images is untested because they are not in the split; Severstal rules text was not read by the author of these changes (UNVERIFIED), so no images, masks or thumbnails are committed.
+- **Not validated:** one plant, one camera, no cross-plant test; the split is random at image level and Severstal frames come from a continuous line, so neighbouring frames may sit in both train and test (near-duplicate leakage). It was measured with a perceptual hash (pHash, 8x8 DCT, 64 bits, nearest train image per test image): at Hamming distance <= 6, 33 of 668 test images (4.9%) have a near-twin in train, and the defect-only Dice without them is 0.635 (all 668: 0.633). The threshold <= 6 was chosen a priori and not calibrated on labelled pairs. The count is a lower bound, because pHash misses frames shifted along the strip, and val and defect-free images were not checked. Source: [`docs/frame_leakage.md`](docs/frame_leakage.md). This can still inflate the baseline and the new numbers alike. The meaning of class ids 1-4 is UNVERIFIED (the data gives no names); a test set of 668 images (class 2 has 36 test rows, so its Dice is noisy); only 3 seeds; no confidence intervals beyond the seed std; the behaviour on defect-free images is measured only on a 668-image sample (see "Clean-image evaluation"); Severstal rules text was not read by the author of these changes (UNVERIFIED), so no images, masks or thumbnails are committed.
 - **Reproduce:** run `src/download_data.py` (needs your own Kaggle token and accepted rules) or use a Kaggle kernel with the competition attached, then `python src/improve.py --data data --out outputs/final/effb3_seed0 --encoder efficientnet-b3 --seed 0 --test`, then `python src/aggregate_results.py`. `kaggle/build_kernel.py` builds the kernels that were used.
 
 ### What the December 2026 re-runs found
@@ -106,6 +106,29 @@ Per seed (defect-only, unweighted): seed 0 = 0.6250, seed 1 = 0.6179, seed 2 = 0
   session died) and scores 0.485 (class 2: 0.496; `outputs/c2_seed123b/`). Each is a
   single run, so treat the gain as suggestive, not proven. Details in
   `docs/model-card.md`.
+
+## Clean-image evaluation (false alarms on defect-free steel)
+
+The test split above holds only images with at least one defect, so it cannot show false alarms. This section adds defect-free images to validation and test. The old defect split (`outputs/run2/split.json`) is unchanged, so the defect-image numbers do not move. The model recipe is the same EfficientNet-B3 U-Net (3 seeds, retrained on Kaggle T4 because no weights were saved; training uses defect images only, no clean image is used for fitting).
+
+- **Clean images:** the 5,902 images in `train_images/` with no row in `train.csv`. Their sorted ids are shuffled with `numpy.random.RandomState(42)`. The first 666 become clean-validation, the next 668 clean-test (`src/clean_split.py`, ids in `outputs/clean_eval/clean_split.json`). The rest are unused. Each set is 50% clean.
+- **Choice on validation only:** per seed, three post-processing configs are compared by Dice over all validation images, and the best is applied once to test. `default` = threshold 0.5, no filter. `global` = one threshold and one minimum area for all classes, so an image is an alarm only if some class mask has at least that many pixels. `perclass` = per-class thresholds and minimum areas (the grid in `src/improve.py`). All three seeds selected `perclass`.
+- **Metrics (test, 668 defect + 668 clean):** false-alarm rate = share of clean images with at least one predicted pixel in any class. Recall = share of defect images with at least one predicted pixel in any class (image level, location ignored). Dice, defect images = the headline metric above (defect rows only, unweighted over classes). Dice, all images = mean over every image-class row of all 1,336 images, where an empty prediction on an empty mask counts as 1.
+
+<!-- clean-table:start -->
+| Config (test: 668 defect + 668 clean images, mean ± std over 3 seeds) | False-alarm rate, clean images | Recall, defect images | Dice, defect images | Dice, all images |
+|---|---|---|---|---|
+| **Selected on validation per seed (perclass, perclass, perclass)** | 0.5938 ± 0.0203 | 0.7969 ± 0.0217 | 0.3759 ± 0.0617 | 0.8554 ± 0.0030 |
+| default | 0.9586 ± 0.0110 | 0.9995 ± 0.0009 | 0.6326 ± 0.0196 | 0.6467 ± 0.0135 |
+| global | 0.5768 ± 0.0608 | 0.7700 ± 0.1250 | 0.4119 ± 0.0863 | 0.8550 ± 0.0034 |
+| perclass | 0.5938 ± 0.0203 | 0.7969 ± 0.0217 | 0.3759 ± 0.0617 | 0.8554 ± 0.0030 |
+<!-- clean-table:end -->
+
+Table caption: "mean ± std" is over the 3 training seeds (0, 1, 2); std uses ddof = 1 (sample standard deviation).
+
+What it shows: with the default setting the model flags almost every clean image (false-alarm rate 0.9586) while its defect Dice stays at 0.6326, the same as the headline. Filters chosen to maximise Dice over all images cut false alarms to about 0.59 but lose defect recall (0.7969) and defect Dice (0.3759). Dice over all images rises from 0.6467 to 0.8554 mostly because empty predictions on clean rows score 1. No tested setting gives both a low false-alarm rate and the headline defect Dice. The numbers come from `outputs/clean_eval/clean_summary.json` (made by `src/aggregate_clean.py`), and `tests/test_clean_eval.py` checks this table against it.
+
+Limits: clean test images and train images come from one continuous line, and near-twin frames were measured only for defect test images, not for clean ones (see "Not validated" above). Clean images have no mask and are assumed defect-free because `train.csv` has no row for them, so a missed label counts as a false alarm. The selection objective (all-images Dice) is one choice; a rule that fixes recall first was not tried. Class ids 1-4 stay unnamed.
 
 ## Cross-dataset probe: NEU-DET and GC10-DET (inclusion vs rest)
 
