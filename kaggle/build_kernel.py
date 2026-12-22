@@ -17,7 +17,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FILES = ["src/dataset.py", "src/rle.py", "src/train.py", "src/unet.py", "src/evaluate.py",
-         "src/improve.py", "src/report_metrics.py", "outputs/run2/split.json"]
+         "src/improve.py", "src/report_metrics.py", "src/clean_split.py", "src/clean_eval.py", "outputs/run2/split.json"]
 
 name, jobs_path, outdir = sys.argv[1:4]
 jobs = json.load(open(jobs_path, encoding="utf-8-sig"))

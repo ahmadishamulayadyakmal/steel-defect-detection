@@ -1,0 +1,227 @@
+{
+  "configs": {
+    "default": {
+      "per_seed": {
+        "0": {
+          "false_alarm_rate_clean": 0.9670658682634731,
+          "recall_defect_images": 1.0,
+          "defect_dice": 0.6249557611992156,
+          "all_images_dice": 0.6621944351540909,
+          "n_defect_images": 668,
+          "n_clean_images": 668
+        },
+        "1": {
+          "false_alarm_rate_clean": 0.9625748502994012,
+          "recall_defect_images": 1.0,
+          "defect_dice": 0.6179155466751058,
+          "all_images_dice": 0.6376360267144074,
+          "n_defect_images": 668,
+          "n_clean_images": 668
+        },
+        "2": {
+          "false_alarm_rate_clean": 0.9461077844311377,
+          "recall_defect_images": 0.9985029940119761,
+          "defect_dice": 0.6548549401444586,
+          "all_images_dice": 0.6402272508714414,
+          "n_defect_images": 668,
+          "n_clean_images": 668
+        }
+      },
+      "false_alarm_rate_clean": {
+        "mean": 0.9585828343313373,
+        "std": 0.011034602987772433
+      },
+      "recall_defect_images": {
+        "mean": 0.9995009980039921,
+        "std": 0.0008642968101641012
+      },
+      "defect_dice": {
+        "mean": 0.63257541600626,
+        "std": 0.019613109187602066
+      },
+      "all_images_dice": {
+        "mean": 0.6466859042466466,
+        "std": 0.01349312820803117
+      }
+    },
+    "global": {
+      "per_seed": {
+        "0": {
+          "false_alarm_rate_clean": 0.6347305389221557,
+          "recall_defect_images": 0.8473053892215568,
+          "defect_dice": 0.4271325835198714,
+          "all_images_dice": 0.8511919060270104,
+          "n_defect_images": 668,
+          "n_clean_images": 668
+        },
+        "1": {
+          "false_alarm_rate_clean": 0.5134730538922155,
+          "recall_defect_images": 0.625748502994012,
+          "defect_dice": 0.31897731454566886,
+          "all_images_dice": 0.856189380298775,
+          "n_defect_images": 668,
+          "n_clean_images": 668
+        },
+        "2": {
+          "false_alarm_rate_clean": 0.5823353293413174,
+          "recall_defect_images": 0.8368263473053892,
+          "defect_dice": 0.4894815008300088,
+          "all_images_dice": 0.8575631843993616,
+          "n_defect_images": 668,
+          "n_clean_images": 668
+        }
+      },
+      "false_alarm_rate_clean": {
+        "mean": 0.5768463073852296,
+        "std": 0.06081481267316665
+      },
+      "recall_defect_images": {
+        "mean": 0.7699600798403193,
+        "std": 0.12500074700674396
+      },
+      "defect_dice": {
+        "mean": 0.4118637996318497,
+        "std": 0.08627149706702415
+      },
+      "all_images_dice": {
+        "mean": 0.8549814902417158,
+        "std": 0.0033529905781189647
+      }
+    },
+    "perclass": {
+      "per_seed": {
+        "0": {
+          "false_alarm_rate_clean": 0.6062874251497006,
+          "recall_defect_images": 0.7859281437125748,
+          "defect_dice": 0.35412260087362624,
+          "all_images_dice": 0.8545343684142048,
+          "n_defect_images": 668,
+          "n_clean_images": 668
+        },
+        "1": {
+          "false_alarm_rate_clean": 0.6047904191616766,
+          "recall_defect_images": 0.7829341317365269,
+          "defect_dice": 0.3280219518364834,
+          "all_images_dice": 0.8529098735145104,
+          "n_defect_images": 668,
+          "n_clean_images": 668
+        },
+        "2": {
+          "false_alarm_rate_clean": 0.5703592814371258,
+          "recall_defect_images": 0.8218562874251497,
+          "defect_dice": 0.4455182766027426,
+          "all_images_dice": 0.8587227835493919,
+          "n_defect_images": 668,
+          "n_clean_images": 668
+        }
+      },
+      "false_alarm_rate_clean": {
+        "mean": 0.593812375249501,
+        "std": 0.020324762329756763
+      },
+      "recall_defect_images": {
+        "mean": 0.7969061876247504,
+        "std": 0.021659215982246238
+      },
+      "defect_dice": {
+        "mean": 0.37588760977095076,
+        "std": 0.06169791967821951
+      },
+      "all_images_dice": {
+        "mean": 0.8553890084927024,
+        "std": 0.002999214566555254
+      }
+    }
+  },
+  "selected_per_seed": {
+    "0": {
+      "config": "perclass",
+      "params": {
+        "threshold": [
+          0.5,
+          0.7,
+          0.8,
+          0.8
+        ],
+        "min_area_px": [
+          2000,
+          1000,
+          1000,
+          4000
+        ]
+      },
+      "val": {
+        "all_images_dice": 0.8560444712638855,
+        "false_alarm_rate_clean": 0.6351351141929626,
+        "recall_defect_images": 0.8063063025474548
+      }
+    },
+    "1": {
+      "config": "perclass",
+      "params": {
+        "threshold": [
+          0.8,
+          0.3,
+          0.8,
+          0.8
+        ],
+        "min_area_px": [
+          2000,
+          4000,
+          1000,
+          4000
+        ]
+      },
+      "val": {
+        "all_images_dice": 0.8569983243942261,
+        "false_alarm_rate_clean": 0.6231231093406677,
+        "recall_defect_images": 0.804804801940918
+      }
+    },
+    "2": {
+      "config": "perclass",
+      "params": {
+        "threshold": [
+          0.8,
+          0.7,
+          0.8,
+          0.8
+        ],
+        "min_area_px": [
+          1000,
+          1000,
+          1000,
+          4000
+        ]
+      },
+      "val": {
+        "all_images_dice": 0.861587405204773,
+        "false_alarm_rate_clean": 0.5795795917510986,
+        "recall_defect_images": 0.8213213086128235
+      }
+    }
+  },
+  "selected": {
+    "false_alarm_rate_clean": {
+      "mean": 0.593812375249501,
+      "std": 0.020324762329756763
+    },
+    "recall_defect_images": {
+      "mean": 0.7969061876247504,
+      "std": 0.021659215982246238
+    },
+    "defect_dice": {
+      "mean": 0.37588760977095076,
+      "std": 0.06169791967821951
+    },
+    "all_images_dice": {
+      "mean": 0.8553890084927024,
+      "std": 0.002999214566555254
+    },
+    "configs": [
+      "perclass",
+      "perclass",
+      "perclass"
+    ]
+  }
+}
